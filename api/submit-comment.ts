@@ -1,3 +1,4 @@
+export const prerender = false;
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import {
