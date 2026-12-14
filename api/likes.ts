@@ -541,10 +541,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         fp && validateFingerprint(fp) ? hashIdentifier(ip, fp) : ''
 
       const result = await handleGetLikes(targetIds, userHash)
-      res.setHeader(
-        'Cache-Control',
-        'public, s-maxage=30, stale-while-revalidate=120',
-      )
+      res.setHeader('Cache-Control', 'no-store')
       return res.status(200).json({ likes: result })
     } catch (error) {
       console.error('GET /api/likes error:', error)

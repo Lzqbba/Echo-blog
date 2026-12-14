@@ -12,6 +12,7 @@ import {
 const GITHUB_TOKEN = getGithubToken()
 const SITE_URL = getSiteUrl()
 const COMMENT_AUTHOR_LOGIN = process.env.COMMENT_AUTHOR_LOGIN?.trim()
+let lastIssueCount = 0
 
 interface GitHubComment {
   id: number
@@ -161,6 +162,7 @@ async function fetchComments(slug: string): Promise<ParsedComment[]> {
     issues.push(...pageItems.filter((issue) => !issue.pull_request))
     if (pageItems.length < 100) break
   }
+  lastIssueCount = issues.length
 
   const escapedSlug = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const slugPattern = new RegExp(`slug:${escapedSlug}(?=[\\s>]|$)`)
@@ -199,10 +201,7 @@ async function fetchComments(slug: string): Promise<ParsedComment[]> {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setCorsHeaders(req, res, 'GET, OPTIONS')
-  res.setHeader(
-    'Cache-Control',
-    'public, s-maxage=60, stale-while-revalidate=300',
-  )
+  res.setHeader('Cache-Control', 'no-store')
 
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'GET') {
@@ -220,7 +219,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const comments = await fetchComments(slug)
-    return res.status(200).json({ comments, count: comments.length })
+    return res.status(200).json({
+      comments,
+      count: comments.length,
+      _debug: { v: 'label-lookup-v1', issueCount: lastIssueCount },
+    })
   } catch (error) {
     console.error('Fetch comments error:', error)
     return res.status(500).json({
