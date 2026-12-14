@@ -51,7 +51,7 @@ function resolveViteEnv() {
 }
 
 export default defineConfig({
-  site: 'https://example.com/',
+  site: 'https://www.echolzzq.com/',
   compressHTML: true,
   devToolbar: {
     enabled: false,
@@ -100,7 +100,7 @@ export default defineConfig({
     remarkPlugins: [
       remarkGithubAlerts,
       remarkDemoteH1ToH2,
-      [remarkExternalLinks, { allowHostnames: ['example.com'] }],
+      [remarkExternalLinks, { allowHostnames: ['www.echolzzq.com'] }],
     ],
     rehypePlugins: [rehypeHeadingLinks, rehypeThoughtLineBreaks],
   },
