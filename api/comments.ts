@@ -142,7 +142,11 @@ async function fetchComments(slug: string): Promise<ParsedComment[]> {
     `https://api.github.com/search/issues?q=repo:${owner}/${repo}+is:issue+label:comments+"slug:${slug}"+in:body`,
     { headers: githubHeaders() },
   )
-  if (!search.ok) throw new Error('Failed to search issues')
+  if (!search.ok) {
+    throw new Error(
+      `Search issues failed (${search.status}) for ${owner}/${repo}: ${(await search.text()).slice(0, 200)}`,
+    )
+  }
 
   const data = await search.json()
   if (data.total_count === 0) return []
@@ -155,7 +159,11 @@ async function fetchComments(slug: string): Promise<ParsedComment[]> {
       `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}/comments?per_page=100&page=${page}`,
       { headers: githubHeaders() },
     )
-    if (!comments.ok) throw new Error('Failed to fetch comments')
+    if (!comments.ok) {
+      throw new Error(
+        `Fetch comments failed (${comments.status}) for ${owner}/${repo}#${issueNumber}: ${(await comments.text()).slice(0, 200)}`,
+      )
+    }
 
     const pageItems = (await comments.json()) as GitHubComment[]
     list.push(...pageItems)
@@ -197,6 +205,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ comments, count: comments.length })
   } catch (error) {
     console.error('Fetch comments error:', error)
-    return res.status(500).json({ error: '获取评论时出错' })
+    return res.status(500).json({
+      error: '获取评论时出错',
+      detail: error instanceof Error ? error.message : 'Unknown error',
+    })
   }
 }

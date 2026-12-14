@@ -169,7 +169,11 @@ async function findOrCreateIssue(slug: string, title: string): Promise<number> {
     `https://api.github.com/search/issues?q=repo:${owner}/${repo}+is:issue+label:comments+"slug:${slug}"+in:body`,
     { headers: githubHeaders() },
   )
-  if (!search.ok) throw new Error('Failed to search issues')
+  if (!search.ok) {
+    throw new Error(
+      `Search issues failed (${search.status}) for ${owner}/${repo}: ${(await search.text()).slice(0, 200)}`,
+    )
+  }
 
   const data = await search.json()
   if (data.total_count > 0) return data.items[0].number
@@ -188,7 +192,11 @@ async function findOrCreateIssue(slug: string, title: string): Promise<number> {
       }),
     },
   )
-  if (!create.ok) throw new Error('Failed to create issue')
+  if (!create.ok) {
+    throw new Error(
+      `Create issue failed (${create.status}) for ${owner}/${repo}: ${(await create.text()).slice(0, 200)}`,
+    )
+  }
 
   return (await create.json()).number
 }
@@ -199,7 +207,11 @@ async function findIssue(slug: string): Promise<number | null> {
     `https://api.github.com/search/issues?q=repo:${owner}/${repo}+is:issue+label:comments+"slug:${slug}"+in:body`,
     { headers: githubHeaders() },
   )
-  if (!search.ok) throw new Error('Failed to search issues')
+  if (!search.ok) {
+    throw new Error(
+      `Search issues failed (${search.status}) for ${owner}/${repo}: ${(await search.text()).slice(0, 200)}`,
+    )
+  }
 
   const data = await search.json()
   return data.total_count > 0 ? data.items[0].number : null
@@ -337,7 +349,11 @@ async function addComment(
     },
   )
 
-  if (!response.ok) throw new Error('Failed to add comment')
+  if (!response.ok) {
+    throw new Error(
+      `Add comment failed (${response.status}) for ${owner}/${repo}#${issueNumber}: ${(await response.text()).slice(0, 200)}`,
+    )
+  }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -446,6 +462,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true, message: '评论提交成功！' })
   } catch (error) {
     console.error('Comment error:', error)
-    return res.status(500).json({ error: '提交评论时出错，请稍后重试' })
+    return res.status(500).json({
+      error: '提交评论时出错，请稍后重试',
+      detail: error instanceof Error ? error.message : 'Unknown error',
+    })
   }
 }

@@ -207,7 +207,11 @@ async function findOrCreateIssue(): Promise<number> {
     `https://api.github.com/search/issues?q=repo:${owner}/${repo}+is:issue+label:${LIKES_ISSUE_LABEL}+"${LIKES_ISSUE_TITLE}"+in:title&per_page=1`,
     { headers: githubHeaders() },
   )
-  if (!searchRes.ok) throw new Error('GitHub search failed')
+  if (!searchRes.ok) {
+    throw new Error(
+      `GitHub search failed (${searchRes.status}) for ${owner}/${repo}: ${(await searchRes.text()).slice(0, 200)}`,
+    )
+  }
 
   const searchData = await searchRes.json()
   if (searchData.total_count > 0) {
@@ -232,7 +236,11 @@ async function findOrCreateIssue(): Promise<number> {
       }),
     },
   )
-  if (!createRes.ok) throw new Error('GitHub create issue failed')
+  if (!createRes.ok) {
+    throw new Error(
+      `GitHub create issue failed (${createRes.status}) for ${owner}/${repo}: ${(await createRes.text()).slice(0, 200)}`,
+    )
+  }
 
   const created = await createRes.json()
   cachedIssue = {
@@ -254,7 +262,11 @@ async function readIssueData(): Promise<{ number: number; data: LikesData }> {
     `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`,
     { headers: githubHeaders() },
   )
-  if (!response.ok) throw new Error('GitHub get issue failed')
+  if (!response.ok) {
+    throw new Error(
+      `GitHub get issue failed (${response.status}) for ${owner}/${repo}#${issueNumber}: ${(await response.text()).slice(0, 200)}`,
+    )
+  }
 
   const issue = await response.json()
   const data = parseLikesData(issue.body || '')
@@ -278,7 +290,11 @@ async function writeIssueData(
       body: JSON.stringify({ body: serializeLikesData(data) }),
     },
   )
-  if (!response.ok) throw new Error('GitHub patch issue failed')
+  if (!response.ok) {
+    throw new Error(
+      `GitHub patch issue failed (${response.status}) for ${owner}/${repo}#${issueNumber}: ${(await response.text()).slice(0, 200)}`,
+    )
+  }
 
   if (cachedIssue) {
     cachedIssue.data = data
@@ -519,7 +535,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ likes: result })
     } catch (error) {
       console.error('GET /api/likes error:', error)
-      return res.status(500).json({ error: '获取点赞数据失败' })
+      return res.status(500).json({
+        error: '获取点赞数据失败',
+        detail: error instanceof Error ? error.message : 'Unknown error',
+      })
     }
   }
 
@@ -591,7 +610,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Missing targetId or operations' })
     } catch (error) {
       console.error('POST /api/likes error:', error)
-      return res.status(500).json({ error: '点赞失败，请稍后重试' })
+      return res.status(500).json({
+        error: '点赞失败，请稍后重试',
+        detail: error instanceof Error ? error.message : 'Unknown error',
+      })
     }
   }
 

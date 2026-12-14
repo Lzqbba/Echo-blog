@@ -3,6 +3,8 @@
 // 使用 GitHub Issues 存储，支持 Gravatar 头像、表情、Markdown 和剧透语法
 // 现代化卡片式设计
 
+import { SITE } from '@consts'
+
 interface Props {
   slug: string
   title: string
@@ -11,7 +13,7 @@ interface Props {
 
 const { slug, title, variant = 'default' } = Astro.props
 const isGuestbook = variant === 'guestbook'
-const publicOwnerName = import.meta.env.PUBLIC_OWNER_NAME || ''
+const publicOwnerName = import.meta.env.PUBLIC_OWNER_NAME || SITE.NAME
 const publicOwnerEmail = import.meta.env.PUBLIC_OWNER_EMAIL || ''
 ---
 
