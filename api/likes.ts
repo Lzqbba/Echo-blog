@@ -2,13 +2,14 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import {
   buildGitHubHeaders,
+  getGithubToken,
   getRepoFromEnv,
   hasAnyEnv,
   setCorsHeaders,
 } from '../src/lib/server/api-utils.js'
 import { getDateKeyInTimeZone } from '../src/lib/server/timezone.js'
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN
+const GITHUB_TOKEN = getGithubToken()
 const SITE_TIMEZONE = process.env.SITE_TIMEZONE?.trim() || 'UTC'
 
 const THOUGHT_DAILY_LIMIT = 1

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import {
   buildGitHubHeaders,
+  getGithubToken,
   getRepoFromEnv,
   getSiteUrl,
   hasAnyEnv,
@@ -11,7 +12,7 @@ import {
   toZonedISOString,
 } from '../src/lib/server/timezone.js'
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN
+const GITHUB_TOKEN = getGithubToken()
 const THOUGHT_API_TOKEN = process.env.THOUGHT_API_TOKEN
 const CONTENT_BRANCH = process.env.CONTENT_BRANCH?.trim() || 'main'
 const THOUGHTS_CONTENT_DIR =

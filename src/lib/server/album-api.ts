@@ -1,8 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { buildGitHubHeaders, getRepoFromEnv, hasAnyEnv } from './api-utils.js'
+import {
+  buildGitHubHeaders,
+  getGithubToken,
+  getRepoFromEnv,
+  hasAnyEnv,
+} from './api-utils.js'
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN
+const GITHUB_TOKEN = getGithubToken()
 const THOUGHT_API_TOKEN = process.env.THOUGHT_API_TOKEN
 const CONTENT_BRANCH = process.env.CONTENT_BRANCH?.trim() || 'main'
 const ALBUMS_CONTENT_DIR =

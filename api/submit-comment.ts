@@ -3,13 +3,14 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import {
   buildGitHubHeaders,
+  getGithubToken,
   getRepoFromEnv,
   hasAnyEnv,
   getSiteUrl,
   setCorsHeaders,
 } from '../src/lib/server/api-utils.js'
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN
+const GITHUB_TOKEN = getGithubToken()
 const SITE_URL = getSiteUrl()
 const OWNER_NAME = process.env.OWNER_NAME?.trim() || ''
 const OWNER_EMAIL = process.env.OWNER_EMAIL?.trim().toLowerCase() || ''

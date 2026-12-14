@@ -75,3 +75,15 @@ export function buildGitHubHeaders(
     ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
   }
 }
+
+export function getGithubToken(): string | undefined {
+  const raw = process.env.GITHUB_TOKEN
+  if (!raw) return undefined
+
+  const token = raw
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim()
+
+  return token || undefined
+}
