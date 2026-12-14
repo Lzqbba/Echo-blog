@@ -4,15 +4,9 @@ interface UploadApiResponse<T> {
   data?: T
 }
 
-interface UploadSignResult {
-  key: string
-  url?: string
-  uploadUrl: string
-  headers?: Record<string, string>
-}
-
-interface UploadCompleteResult {
-  url?: string
+interface UploadImageResult {
+  key?: string
+  url: string
 }
 
 type UploadFolder = 'albums' | 'thoughts' | 'posts'
@@ -469,7 +463,16 @@ export async function uploadImageFile(
   token: string,
   options: UploadImageOptions = {},
 ): Promise<string> {
-  const signResponse = await fetch('/api/upload-sign', {
+  const bytes = new Uint8Array(await uploadFile.arrayBuffer())
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(index, index + chunkSize),
+    )
+  }
+
+  const response = await fetch('/api/upload-image', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -477,52 +480,19 @@ export async function uploadImageFile(
     },
     body: JSON.stringify({
       filename: uploadFile.name,
-      contentType: uploadFile.type || 'application/octet-stream',
+      contentType: uploadFile.type || 'image/webp',
       folder: options.folder,
       objectId: options.objectId,
-      size: uploadFile.size,
       variant: options.variant,
+      data: btoa(binary),
     }),
     signal: options.signal,
   })
-  const signPayload = await readJsonResponse<UploadSignResult>(signResponse)
+  const payload = await readJsonResponse<UploadImageResult>(response)
 
-  if (!signResponse.ok || !signPayload.success || !signPayload.data) {
-    throw new Error(signPayload.message || '图片上传签名失败')
+  if (!response.ok || !payload.success || !payload.data?.url) {
+    throw new Error(payload.message || '图片上传失败')
   }
 
-  const uploadHeaders = new Headers()
-  Object.entries(signPayload.data.headers || {}).forEach(([key, value]) => {
-    if (value) uploadHeaders.set(key, value)
-  })
-
-  const uploadResponse = await fetch(signPayload.data.uploadUrl, {
-    method: 'PUT',
-    headers: uploadHeaders,
-    body: uploadFile,
-    signal: options.signal,
-  })
-
-  if (!uploadResponse.ok) {
-    throw new Error(`图片直传失败：${uploadResponse.status}`)
-  }
-
-  const completeResponse = await fetch('/api/upload-complete', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ key: signPayload.data.key }),
-    signal: options.signal,
-  })
-  const completePayload =
-    await readJsonResponse<UploadCompleteResult>(completeResponse)
-  const imageUrl = completePayload.data?.url || signPayload.data.url
-
-  if (!completeResponse.ok || !completePayload.success || !imageUrl) {
-    throw new Error(completePayload.message || '图片上传确认失败')
-  }
-
-  return imageUrl
+  return payload.data.url
 }
