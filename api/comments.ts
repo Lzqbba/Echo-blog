@@ -22,6 +22,13 @@ interface GitHubComment {
   }
 }
 
+interface GitHubIssueSummary {
+  number: number
+  title?: string
+  body?: string
+  pull_request?: unknown
+}
+
 interface ParsedComment {
   id: number
   name: string
@@ -139,20 +146,30 @@ function buildTree(comments: ParsedComment[]): ParsedComment[] {
 async function fetchComments(slug: string): Promise<ParsedComment[]> {
   const { owner, repo } = getCommentsRepo()
 
-  const search = await fetch(
-    `https://api.github.com/search/issues?q=repo:${owner}/${repo}+is:issue+label:comments+"slug:${slug}"+in:body`,
-    { headers: githubHeaders() },
-  )
-  if (!search.ok) {
-    throw new Error(
-      `Search issues failed (${search.status}) for ${owner}/${repo}: ${(await search.text()).slice(0, 200)}`,
+  const issues: GitHubIssueSummary[] = []
+  for (let page = 1; page <= 10; page += 1) {
+    const response = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/issues?labels=comments&state=open&per_page=100&page=${page}`,
+      { headers: githubHeaders() },
     )
+    if (!response.ok) {
+      throw new Error(
+        `List issues failed (${response.status}) for ${owner}/${repo}: ${(await response.text()).slice(0, 200)}`,
+      )
+    }
+    const pageItems = (await response.json()) as GitHubIssueSummary[]
+    issues.push(...pageItems.filter((issue) => !issue.pull_request))
+    if (pageItems.length < 100) break
   }
 
-  const data = await search.json()
-  if (data.total_count === 0) return []
+  const escapedSlug = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const slugPattern = new RegExp(`slug:${escapedSlug}(?=[\\s>]|$)`)
+  const issue = issues
+    .filter((item) => item.body && slugPattern.test(item.body))
+    .sort((a, b) => a.number - b.number)[0]
+  if (!issue) return []
 
-  const issueNumber = data.items[0].number
+  const issueNumber = issue.number
   const list: GitHubComment[] = []
 
   for (let page = 1; page <= 10; page += 1) {

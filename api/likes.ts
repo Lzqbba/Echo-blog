@@ -45,6 +45,13 @@ interface LikeOperation {
   type: 'thought'
 }
 
+interface GitHubIssueSummary {
+  number: number
+  title?: string
+  body?: string
+  pull_request?: unknown
+}
+
 interface SingleLikePayload {
   targetId: string
   type: 'thought'
@@ -204,19 +211,24 @@ async function findOrCreateIssue(): Promise<number> {
     return cachedIssue.number
   }
 
-  const searchRes = await fetch(
-    `https://api.github.com/search/issues?q=repo:${owner}/${repo}+is:issue+label:${LIKES_ISSUE_LABEL}+"${LIKES_ISSUE_TITLE}"+in:title&per_page=1`,
-    { headers: githubHeaders() },
-  )
-  if (!searchRes.ok) {
-    throw new Error(
-      `GitHub search failed (${searchRes.status}) for ${owner}/${repo}: ${(await searchRes.text()).slice(0, 200)}`,
+  const issues: GitHubIssueSummary[] = []
+  for (let page = 1; page <= 10; page += 1) {
+    const listRes = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/issues?labels=${encodeURIComponent(LIKES_ISSUE_LABEL)}&state=all&per_page=100&page=${page}`,
+      { headers: githubHeaders() },
     )
+    if (!listRes.ok) {
+      throw new Error(
+        `GitHub list issues failed (${listRes.status}) for ${owner}/${repo}: ${(await listRes.text()).slice(0, 200)}`,
+      )
+    }
+    const pageItems = (await listRes.json()) as GitHubIssueSummary[]
+    issues.push(...pageItems.filter((issue) => !issue.pull_request))
+    if (pageItems.length < 100) break
   }
 
-  const searchData = await searchRes.json()
-  if (searchData.total_count > 0) {
-    const issue = searchData.items[0]
+  const issue = issues.find((item) => item.title === LIKES_ISSUE_TITLE)
+  if (issue) {
     cachedIssue = {
       number: issue.number,
       data: parseLikesData(issue.body || ''),
