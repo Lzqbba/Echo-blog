@@ -423,17 +423,15 @@ const publicOwnerEmail = import.meta.env.PUBLIC_OWNER_EMAIL || ''
     remote: Comment,
     pending: PendingComment,
   ): boolean {
-    // 通过名称和内容匹配（内容前50字符）
+    // 服务端会 trim 内容，客户端提交时可能带换行/空格，
+    // 比较前统一空白，避免刷新后“服务器评论 + 本地待确认评论”重复。
+    const normalize = (value: string) =>
+      value.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim()
+
     const contentMatch =
-      remote.content.slice(0, 50) === pending.content.slice(0, 50)
-    const nameMatch = remote.name === pending.name
-    // 时间差在 10 分钟内
-    const timeDiff = Math.abs(
-      new Date(remote.createdAt).getTime() -
-        new Date(pending.createdAt).getTime(),
-    )
-    const timeMatch = timeDiff < 10 * 60 * 1000
-    return nameMatch && contentMatch && timeMatch
+      normalize(remote.content) === normalize(pending.content)
+    const nameMatch = normalize(remote.name) === normalize(pending.name)
+    return nameMatch && contentMatch
   }
 
   // 将待确认评论转换为 Comment 对象
@@ -1929,10 +1927,10 @@ const publicOwnerEmail = import.meta.env.PUBLIC_OWNER_EMAIL || ''
       const pendingComment: PendingComment = {
         slug: slug!,
         id: now,
-        name: payload.name,
+        name: payload.name.trim(),
         email: payload.email,
         website: payload.website,
-        content: payload.content,
+        content: payload.content.trim(),
         createdAt,
         replyToId: payload.replyToId ? parseInt(payload.replyToId) : undefined,
         replyToName: payload.replyToName,
