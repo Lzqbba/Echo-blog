@@ -52,4 +52,29 @@ const albums = defineCollection({
   }),
 })
 
-export const collections = { posts, thoughts, albums }
+const knowledge = defineCollection({
+  loader: glob({
+    pattern: '**/[^_]*.{md,mdx}',
+    base: './src/content/knowledge',
+  }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string().optional(),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    category: z.string().default('未分类'),
+    tags: z
+      .preprocess((value) => {
+        if (Array.isArray(value)) return value
+        if (typeof value === 'string' && value.trim()) return [value]
+        return []
+      }, z.array(z.string()))
+      .default([]),
+    slug: z.string().optional(),
+    sourceUrl: z.string().optional(),
+    pinned: z.boolean().optional(),
+    draft: z.boolean().optional(),
+  }),
+})
+
+export const collections = { posts, thoughts, albums, knowledge }

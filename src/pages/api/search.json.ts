@@ -1,6 +1,11 @@
 import { getCollection } from 'astro:content'
 import type { APIRoute } from 'astro'
 import { isVisiblePost } from '@lib/posts'
+import {
+  isVisibleKnowledge,
+  knowledgeSlug,
+  knowledgeUpdated,
+} from '@lib/knowledge'
 
 export const prerender = true
 
@@ -12,6 +17,10 @@ export const GET: APIRoute = async () => {
   const thoughts = (await getCollection('thoughts'))
     .filter((thought) => !thought.data.draft)
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+
+  const knowledge = (await getCollection('knowledge'))
+    .filter(isVisibleKnowledge)
+    .sort((a, b) => knowledgeUpdated(b).valueOf() - knowledgeUpdated(a).valueOf())
 
   const searchData = [
     ...posts.map((post) => ({
@@ -45,6 +54,19 @@ export const GET: APIRoute = async () => {
         tags: thought.data.tags || [],
       }
     }),
+    ...knowledge.map((note) => ({
+      title: note.data.title,
+      description: note.data.description || '',
+      url: `/knowledge/${knowledgeSlug(note)}`,
+      type: 'knowledge' as const,
+      date: knowledgeUpdated(note).toLocaleDateString('zh-CN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }),
+      content: (note.body ?? '').slice(0, 800),
+      tags: [...(note.data.tags ?? []), note.data.category].filter(Boolean),
+    })),
   ]
 
   return new Response(JSON.stringify(searchData), {

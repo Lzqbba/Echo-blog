@@ -39,6 +39,11 @@ export const MESSAGES: Metadata = {
   DESCRIPTION: '在这里留下你的足迹和想说的话.',
 }
 
+export const KNOWLEDGE: Metadata = {
+  TITLE: '知识库',
+  DESCRIPTION: '记录、整理并随时查找我的知识与想法.',
+}
+
 export const PROJECTS: Projects = [
   {
     category: '项目',

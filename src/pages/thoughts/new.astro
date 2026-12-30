@@ -75,7 +75,35 @@ import { THOUGHTS } from '@consts'
               支持 Markdown、图片上传和简单格式。
             </p>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              id="markdown-import-btn"
+              type="button"
+              class="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-stone-200/80 bg-white/45 px-3 text-xs font-medium text-stone-600 transition-colors hover:bg-white hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-800 dark:bg-stone-950/35 dark:text-stone-300 dark:hover:bg-stone-900 dark:hover:text-stone-50"
+            >
+              <svg
+                class="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 2v6h6"></path>
+                <path d="M8 13h8"></path>
+                <path d="M8 17h5"></path>
+              </svg>
+              导入本地文件
+            </button>
+            <input
+              id="markdown-import-input"
+              type="file"
+              accept=".md,.markdown,.mdx,.txt,text/markdown,text/plain"
+              class="hidden"
+            />
             <button
               id="image-upload-btn"
               type="button"
@@ -118,6 +146,11 @@ import { THOUGHTS } from '@consts'
         ></textarea>
         <p
           id="image-upload-status"
+          class="hidden border-t border-stone-200/70 px-4 py-3 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400"
+        >
+        </p>
+        <p
+          id="markdown-import-status"
           class="hidden border-t border-stone-200/70 px-4 py-3 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400"
         >
         </p>
@@ -316,6 +349,11 @@ import { THOUGHTS } from '@consts'
     formatCompression,
     uploadImageFile,
   } from '@lib/upload-client'
+  import {
+    getMarkdownFileBaseName,
+    isImportableMarkdownFile,
+    readImportedMarkdown,
+  } from '@lib/markdown-import'
 
   // 获取当前星期几
   function getWeekday(): string {
@@ -426,6 +464,15 @@ import { THOUGHTS } from '@consts'
     ) as HTMLInputElement
     const imageUploadLabel = document.getElementById('image-upload-label')!
     const imageUploadStatus = document.getElementById('image-upload-status')!
+    const markdownImportBtn = document.getElementById(
+      'markdown-import-btn',
+    ) as HTMLButtonElement | null
+    const markdownImportInput = document.getElementById(
+      'markdown-import-input',
+    ) as HTMLInputElement | null
+    const markdownImportStatus = document.getElementById(
+      'markdown-import-status',
+    )
     const thoughtEditorSection = document.getElementById(
       'thought-editor-section',
     )!
@@ -547,6 +594,130 @@ import { THOUGHTS } from '@consts'
         customTagEl.value = ''
         updatePreviewTags()
       }
+    })
+
+    function setMarkdownImportStatus(
+      message: string,
+      tone: UploadStatusTone = 'muted',
+    ): void {
+      if (!markdownImportStatus) return
+      markdownImportStatus.textContent = message
+      markdownImportStatus.classList.remove(
+        'hidden',
+        'text-stone-500',
+        'dark:text-stone-400',
+        'text-emerald-600',
+        'dark:text-emerald-400',
+        'text-rose-600',
+        'dark:text-rose-400',
+      )
+      if (tone === 'success') {
+        markdownImportStatus.classList.add(
+          'text-emerald-600',
+          'dark:text-emerald-400',
+        )
+      } else if (tone === 'error') {
+        markdownImportStatus.classList.add(
+          'text-rose-600',
+          'dark:text-rose-400',
+        )
+      } else {
+        markdownImportStatus.classList.add(
+          'text-stone-500',
+          'dark:text-stone-400',
+        )
+      }
+    }
+
+    function activateImportedTags(tags: string[]): void {
+      tagsContainer
+        .querySelectorAll<HTMLElement>('.tag-btn')
+        .forEach((btn) => setTagActive(btn, false))
+
+      tags.forEach((tag) => {
+        const existing = Array.from(
+          tagsContainer.querySelectorAll<HTMLElement>('.tag-btn'),
+        ).find((btn) => btn.dataset.tag === tag)
+        if (existing) {
+          setTagActive(existing, true)
+          return
+        }
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.dataset.tag = tag
+        button.textContent = tag
+        setTagActive(button, true)
+        tagsContainer.appendChild(button)
+      })
+      updatePreviewTags()
+    }
+
+    async function importMarkdownFile(file: File): Promise<void> {
+      if (!isImportableMarkdownFile(file)) {
+        setMarkdownImportStatus(
+          '请选择 .md、.markdown、.mdx 或 .txt 文件。',
+          'error',
+        )
+        return
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setMarkdownImportStatus(
+          '文件过大，请选择 5MB 以内的 Markdown 文本文件。',
+          'error',
+        )
+        return
+      }
+      if (contentEl.value.trim()) {
+        const confirmed = window.confirm('导入会替换当前正文，是否继续？')
+        if (!confirmed) return
+      }
+
+      try {
+        const text = await file.text()
+        const parsed = readImportedMarkdown(text)
+        contentEl.value = parsed.body
+        contentEl.dispatchEvent(new Event('input', { bubbles: true }))
+
+        if (parsed.meta.slug) {
+          nameEl.value = parsed.meta.slug
+          nameEl.dispatchEvent(new Event('input', { bubbles: true }))
+        } else if (!nameEl.value.trim()) {
+          const asciiName = getMarkdownFileBaseName(file.name)
+            .toLowerCase()
+            .replace(/[^a-z0-9_-]+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 40)
+          if (asciiName) {
+            nameEl.value = asciiName
+            nameEl.dispatchEvent(new Event('input', { bubbles: true }))
+          }
+        }
+
+        if (parsed.meta.tags.length > 0) {
+          activateImportedTags(parsed.meta.tags)
+        }
+        setMarkdownImportStatus(
+          `已导入 ${file.name}（${parsed.body.length} 字）`,
+          'success',
+        )
+      } catch (error) {
+        setMarkdownImportStatus(
+          error instanceof Error ? `导入失败：${error.message}` : '读取文件失败。',
+          'error',
+        )
+      } finally {
+        if (markdownImportInput) markdownImportInput.value = ''
+      }
+    }
+
+    markdownImportBtn?.addEventListener('click', () => {
+      markdownImportInput?.click()
+    })
+
+    markdownImportInput?.addEventListener('change', () => {
+      const file = markdownImportInput.files?.[0]
+      if (file) void importMarkdownFile(file)
     })
 
     updateContentPreview()

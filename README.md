@@ -22,6 +22,7 @@
 - 阅读体验：目录导航、图片灯箱、标题锚点、阅读时长、相关文章
 - 内容输出：RSS、`robots.txt`、sitemap、PWA、外链标记、GitHub Alerts
 - 本地搜索：`Ctrl+K` / `Cmd+K` 呼出搜索框
+- 个人知识库：Markdown 笔记、分类标签、全文搜索、在线编辑、本地文件导入、GitHub 版本备份与 JSON 导出
 - 可选动态能力：GitHub Issues 评论 / 留言板、碎碎念点赞、`/thoughts/new` 和 `/moments/new` 在线发布
 
 ## 快速开始
@@ -260,6 +261,8 @@ bun run build
 | `OWNER_NAME` / `OWNER_EMAIL` / `OWNER_TOKEN` | 博主身份校验                                      |
 | `PUBLIC_OWNER_NAME` / `PUBLIC_OWNER_EMAIL`   | 前端用于提示博主输入 token，后者可选              |
 | `THOUGHT_API_TOKEN`                          | `/thoughts/new` 和 `/moments/new` 使用的发布口令  |
+| `KNOWLEDGE_API_TOKEN`                        | `/knowledge/new` 和 `/knowledge/edit` 在线保存口令，未配置时回退 `THOUGHT_API_TOKEN` |
+| `KNOWLEDGE_CONTENT_DIR`                      | 知识库 Markdown 目录，默认 `src/content/knowledge` |
 | `R2_IMAGE_BASE_URL`                          | 可选图片上传签名服务地址                          |
 | `COMMENT_AUTHOR_LOGIN`                       | 可选，只读取指定 GitHub 用户创建的评论            |
 

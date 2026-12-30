@@ -7,6 +7,7 @@ import { SITE } from '@consts'
 const navItems = [
   { href: '/posts', label: '文章' },
   { href: '/thoughts', label: '碎碎念' },
+  { href: '/knowledge', label: '知识库' },
   { href: '/friends', label: '友链' },
   { href: '/messages', label: '留言板' },
   { href: '/about', label: '关于' },
@@ -15,6 +16,7 @@ const navItems = [
 const mobileSheetItems = [
   { href: '/posts', label: '文章', desc: '长文和记录' },
   { href: '/thoughts', label: '碎碎念', desc: '生活流' },
+  { href: '/knowledge', label: '知识库', desc: '笔记与资料' },
   { href: '/moments', label: '相册', desc: '图像片段' },
   { href: '/messages', label: '留言板', desc: '来聊两句' },
   { href: '/friends', label: '友链', desc: '朋友们' },
@@ -25,6 +27,7 @@ const pathname = Astro.url.pathname
 const topLevelRoutes = [
   '/posts',
   '/thoughts',
+  '/knowledge',
   '/moments',
   '/friends',
   '/messages',
@@ -139,6 +142,26 @@ const isActive = (href: string) => {
             <path d="m14 15 1.2-1.2a2 2 0 0 1 2.8 0L20 16"></path>
           </svg>
         </a>
+        <a
+          href="/knowledge"
+          class={`hidden h-8 w-8 items-center justify-center rounded-md border border-stone-200/65 bg-white/65 transition-colors duration-200 hover:bg-stone-100 hover:text-stone-800 md:flex dark:border-stone-800 dark:bg-stone-900/70 dark:hover:bg-stone-800 dark:hover:text-stone-100 ${isActive('/knowledge') ? 'text-stone-900 dark:text-stone-100' : 'text-stone-500 dark:text-stone-400'}`}
+          aria-label="知识库"
+          title="知识库"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </a>
         <ThemeToggle />
         <button
           type="button"
@@ -226,7 +249,7 @@ const isActive = (href: string) => {
       <input
         id="search-input"
         type="text"
-        placeholder="搜索文章、碎碎念..."
+        placeholder="搜索文章、碎碎念、知识库..."
         class="flex-1 bg-transparent py-4 text-sm text-stone-900 placeholder-stone-400 outline-none dark:text-stone-100 dark:placeholder-stone-500"
         autocomplete="off"
       />
@@ -276,7 +299,7 @@ const isActive = (href: string) => {
     title: string
     description?: string
     url: string
-    type: 'post' | 'thought'
+    type: 'post' | 'thought' | 'knowledge'
     date: string
     content?: string
     tags?: string[]
@@ -482,8 +505,8 @@ const isActive = (href: string) => {
           data-index="${index}"
         >
           <div class="flex items-center gap-2">
-            <span class="shrink-0 rounded px-1.5 py-0.5 text-xs ${item.type === 'post' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300' : 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300'}">
-              ${item.type === 'post' ? '文章' : '碎碎念'}
+            <span class="shrink-0 rounded px-1.5 py-0.5 text-xs ${item.type === 'post' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300' : item.type === 'thought' ? 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'}">
+              ${item.type === 'post' ? '文章' : item.type === 'thought' ? '碎碎念' : '知识库'}
             </span>
             <span class="flex-1 truncate text-sm font-medium text-stone-800 dark:text-stone-200">
               ${highlightText(item.title, query)}
