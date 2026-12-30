@@ -142,26 +142,6 @@ const isActive = (href: string) => {
             <path d="m14 15 1.2-1.2a2 2 0 0 1 2.8 0L20 16"></path>
           </svg>
         </a>
-        <a
-          href="/knowledge"
-          class={`hidden h-8 w-8 items-center justify-center rounded-md border border-stone-200/65 bg-white/65 transition-colors duration-200 hover:bg-stone-100 hover:text-stone-800 md:flex dark:border-stone-800 dark:bg-stone-900/70 dark:hover:bg-stone-800 dark:hover:text-stone-100 ${isActive('/knowledge') ? 'text-stone-900 dark:text-stone-100' : 'text-stone-500 dark:text-stone-400'}`}
-          aria-label="知识库"
-          title="知识库"
-        >
-          <svg
-            class="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-          </svg>
-        </a>
         <ThemeToggle />
         <button
           type="button"

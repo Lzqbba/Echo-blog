@@ -83,6 +83,7 @@
     themeWindow.__astroDogeThemeController = controller
     const { signal } = controller
     let toastTimeout: ReturnType<typeof setTimeout> | null = null
+    let themeTransitioning = false
 
     // 显示提示弹窗
     function showToast(theme: string) {
@@ -135,25 +136,82 @@
       }
     }
 
-    // 点击切换主题：system -> light -> dark -> system
+    // 点击直接切换亮色 / 暗色，保证每次点击都触发圆形扩散
     themeToggle.addEventListener(
       'click',
       () => {
-        const currentTheme = localStorage.getItem('theme') || 'system'
-        let nextTheme: string
+        if (themeTransitioning) return
 
-        if (currentTheme === 'system') {
-          nextTheme = 'light'
-        } else if (currentTheme === 'light') {
-          nextTheme = 'dark'
-        } else {
-          nextTheme = 'system'
+        const wasDark = document.documentElement.classList.contains('dark')
+        const nextTheme = wasDark ? 'light' : 'dark'
+        localStorage.setItem('theme', nextTheme)
+
+        const finishThemeChange = () => {
+          applyTheme(nextTheme)
+          updateIcon()
+          showToast(nextTheme)
         }
 
-        localStorage.setItem('theme', nextTheme)
-        applyTheme(nextTheme)
-        updateIcon()
-        showToast(nextTheme)
+        const canAnimate =
+          typeof document.startViewTransition === 'function' &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        if (!canAnimate) {
+          finishThemeChange()
+          return
+        }
+
+        const rect = themeToggle.getBoundingClientRect()
+        const x = rect.left + rect.width / 2
+        const y = rect.top + rect.height / 2
+        const radius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y),
+        )
+
+        const transitionStyle = document.createElement('style')
+        transitionStyle.id = 'theme-view-transition-style'
+        transitionStyle.textContent = `
+          ::view-transition-old(root),
+          ::view-transition-new(root) {
+            animation: none;
+            mix-blend-mode: normal;
+          }
+          ::view-transition-new(root) { z-index: 2; }
+          ::view-transition-old(root) { z-index: 1; }
+        `
+        document.head.appendChild(transitionStyle)
+        themeTransitioning = true
+
+        const transition = document.startViewTransition(() => {
+          finishThemeChange()
+        })
+
+        transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${radius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 560,
+                easing: 'ease-in-out',
+                fill: 'both',
+                pseudoElement: '::view-transition-new(root)',
+              },
+            )
+          })
+          .catch(() => {})
+
+        transition.finished
+          .catch(() => {})
+          .finally(() => {
+            themeTransitioning = false
+            transitionStyle.remove()
+          })
       },
       { signal },
     )
