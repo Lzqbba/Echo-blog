@@ -1,6 +1,6 @@
 // Service Worker for PWA offline support
-const CACHE_NAME = 'astro-doge-v2'
-const RUNTIME_CACHE = 'astro-doge-runtime-v2'
+const CACHE_NAME = 'astro-doge-v3'
+const RUNTIME_CACHE = 'astro-doge-runtime-v3'
 
 // 需要预缓存的核心资源
 const PRECACHE_URLS = ['/', '/offline', '/manifest.json', '/favicon.ico']
@@ -76,12 +76,24 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
+  // 页面导航始终绕过 HTTP 缓存，确保部署后立刻拿到最新 HTML 与资源引用
+  const networkPromise =
+    request.mode === 'navigate'
+      ? fetch(request, { cache: 'no-store' })
+      : fetch(request)
+
   // 网络优先策略（Network First）
   event.respondWith(
-    fetch(request)
+    networkPromise
       .then((response) => {
-        // 如果请求成功，克隆响应并缓存
-        if (response && response.status === 200) {
+        // 页面导航和明确 no-store 的响应不进入离线缓存
+        const cacheControl = response.headers.get('cache-control') || ''
+        if (
+          response &&
+          response.status === 200 &&
+          request.mode !== 'navigate' &&
+          !cacheControl.includes('no-store')
+        ) {
           const responseToCache = response.clone()
 
           caches.open(RUNTIME_CACHE).then((cache) => {

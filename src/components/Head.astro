@@ -207,7 +207,7 @@ const { title, description } = Astro.props
     window.addEventListener('load', () => {
       if (shouldRegisterServiceWorker) {
         navigator.serviceWorker
-          .register('/sw.js')
+          .register('/sw.js', { updateViaCache: 'none' })
           .then((registration) => {
             console.log('[PWA] Service Worker registered:', registration.scope)
 
