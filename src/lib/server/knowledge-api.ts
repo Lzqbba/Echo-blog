@@ -2,8 +2,8 @@ import {
   buildGitHubHeaders,
   getGithubToken,
   getRepoFromEnv,
-} from './api-utils'
-import { toZonedISOString } from './timezone'
+} from './api-utils.js'
+import { toZonedISOString } from './timezone.js'
 
 const KNOWLEDGE_DIR = (
   process.env.KNOWLEDGE_CONTENT_DIR?.trim() || 'src/content/knowledge'

@@ -17,8 +17,19 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
+  const payload =
+    typeof req.body === 'string'
+      ? (() => {
+          try {
+            return JSON.parse(req.body) as unknown
+          } catch {
+            return {}
+          }
+        })()
+      : req.body
+
   const result = await handleKnowledgeSave({
-    payload: req.body,
+    payload,
     authorization: req.headers.authorization,
     isDev: false,
   })
